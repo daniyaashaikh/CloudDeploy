@@ -1,0 +1,201 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudDeploy | Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>☁ CloudDeploy</h2>
+
+    <p class="menu-title">WORKSPACE</p>
+    <a class="active" href="#">▦ Overview</a>
+    <a href="#deployment">⇧ New Deployment</a>
+    <a href="#history">◷ Deployment History</a>
+
+    <p class="menu-title">CONFIGURATION</p>
+    <a href="#environment">☁ Cloud Environment</a>
+    <a href="#security">⚙ Security Settings</a>
+
+    <div class="sidebar-bottom">
+        <p>Hybrid Cloud Platform</p>
+        <small>Version 1.0</small>
+    </div>
+</div>
+
+<main class="main-content">
+
+    <header>
+        <div>
+            <p class="eyebrow">CLOUD MANAGEMENT</p>
+            <h1>Dashboard Overview</h1>
+            <p class="subtitle">Manage and monitor your cloud deployments.</p>
+        </div>
+        <div class="profile">DS</div>
+    </header>
+
+    <section class="welcome">
+        <div>
+            <p class="eyebrow">WELCOME TO CLOUDDEPLOY</p>
+            <h2>Deploy smarter. Manage better.</h2>
+            <p>One platform to manage your public and private cloud infrastructure.</p>
+        </div>
+        <div class="cloud-icon">☁</div>
+    </section>
+
+    <section class="stats">
+        <div class="stat-card">
+            <span>Total Deployments</span>
+            <h2>00</h2>
+            <small>Deployment records</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Public Cloud</span>
+            <h2>EC2</h2>
+            <small>AWS infrastructure</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Private Cloud</span>
+            <h2>VM</h2>
+            <small>Private infrastructure</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Pipeline</span>
+            <h2>CI/CD</h2>
+            <small>Automated deployment</small>
+        </div>
+    </section>
+
+    <section class="section" id="deployment">
+        <div class="section-heading">
+            <div>
+                <h2>Create New Deployment</h2>
+                <p>Configure your project and choose a deployment environment.</p>
+            </div>
+            <span class="tag">NEW PROJECT</span>
+        </div>
+
+        <form id="deploymentForm">
+
+            <label for="projectName">Project Name</label>
+            <input type="text" id="projectName"
+                   placeholder="Enter your project name" required>
+
+            <label>Choose Cloud Environment</label>
+
+            <div class="environment-options">
+                <label class="environment-card">
+                    <input type="radio" name="environment"
+                           value="Public" required>
+                    <span class="environment-icon">☁</span>
+                    <strong>Public Cloud</strong>
+                    <small>AWS EC2 Server</small>
+                </label>
+
+                <label class="environment-card">
+                    <input type="radio" name="environment"
+                           value="Private">
+                    <span class="environment-icon">▣</span>
+                    <strong>Private Cloud</strong>
+                    <small>Private Virtual Machine</small>
+                </label>
+            </div>
+
+            <label for="pipeline">Select CI/CD Pipeline</label>
+            <select id="pipeline" required>
+                <option value="">Choose pipeline provider</option>
+                <option value="Azure Pipelines">Azure Pipelines</option>
+                <option value="Google Cloud Build">Google Cloud Build</option>
+                <option value="Oracle">Oracle Pipeline</option>
+            </select>
+
+            <button type="submit" class="deploy-button">
+                Configure Deployment →
+            </button>
+
+            <p id="message" class="message">
+                Deployment execution will be connected to the CI/CD pipeline.
+            </p>
+
+        </form>
+    </section>
+
+    <section class="bottom-grid">
+
+        <div class="panel" id="security">
+            <h3>Security Configuration</h3>
+            <p>Manage access rules for your cloud servers.</p>
+
+            <div class="security-row">
+                <span>HTTP Port</span>
+                <strong>80</strong>
+            </div>
+
+            <div class="security-row">
+                <span>HTTPS Port</span>
+                <strong>443</strong>
+            </div>
+
+            <div class="security-row">
+                <span>SSH Port</span>
+                <strong>22</strong>
+            </div>
+
+            <small>Editable security rules will be connected in the backend.</small>
+        </div>
+
+        <div class="panel" id="history">
+            <h3>Recent Deployments</h3>
+            <p>Your deployment activity will appear here.</p>
+
+            <div class="empty-state">
+                <span>◷</span>
+                <p>No deployments yet</p>
+                <small>Create your first deployment to get started.</small>
+            </div>
+        </div>
+
+    </section>
+
+    <footer>
+        CloudDeploy © 2026 | Hybrid Cloud Deployment Management
+    </footer>
+
+</main>
+
+<script>
+    const form = document.getElementById("deploymentForm");
+    const message = document.getElementById("message");
+
+    form.addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        const project = document.getElementById("projectName").value;
+        const environment = document.querySelector(
+            'input[name="environment"]:checked'
+        );
+        const pipeline = document.getElementById("pipeline").value;
+
+        if (!environment) {
+            message.textContent = "Please select a cloud environment.";
+            return;
+        }
+
+        message.textContent =
+            "Configuration captured for " + project +
+            " | " + environment.value +
+            " Cloud | " + pipeline +
+            ". Actual deployment is not yet connected.";
+    });
+</script>
+
+</body>
+</html>
