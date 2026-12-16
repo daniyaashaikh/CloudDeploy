@@ -112,6 +112,7 @@
             <label for="pipeline">Select CI/CD Pipeline</label>
             <select id="pipeline" required>
                 <option value="">Choose pipeline provider</option>
+                <option value="Jenkins">Jenkins (Recommended)</option>
                 <option value="Azure Pipelines">Azure Pipelines</option>
                 <option value="Google Cloud Build">Google Cloud Build</option>
                 <option value="Oracle">Oracle Pipeline</option>
@@ -127,43 +128,52 @@
 
         </form>
     </section>
-
-    <section class="bottom-grid">
-
-        <div class="panel" id="security">
-            <h3>Security Configuration</h3>
-            <p>Manage access rules for your cloud servers.</p>
-
-            <div class="security-row">
-                <span>HTTP Port</span>
-                <strong>80</strong>
-            </div>
-
-            <div class="security-row">
-                <span>HTTPS Port</span>
-                <strong>443</strong>
-            </div>
-
-            <div class="security-row">
-                <span>SSH Port</span>
-                <strong>22</strong>
-            </div>
-
-            <small>Editable security rules will be connected in the backend.</small>
-        </div>
-
-        <div class="panel" id="history">
-            <h3>Recent Deployments</h3>
-            <p>Your deployment activity will appear here.</p>
-
-            <div class="empty-state">
-                <span>◷</span>
-                <p>No deployments yet</p>
-                <small>Create your first deployment to get started.</small>
-            </div>
-        </div>
-
+     <section class="panel" id="scriptOutput" style="display:none; margin-bottom:25px;">
+        <h3>Deployment Scripts</h3>
+        <p>Scripts generated according to your selected cloud and pipeline.</p>
+        <h4>Cloud Deployment Script</h4>
+        <pre id="cloudScript"></pre>
+        <h4>CI/CD Pipeline Script</h4>
+        <pre id="pipelineScript"></pre>
     </section>
+
+    
+<section class="bottom-grid">
+
+    <div class="panel" id="security">
+        <h3>Security Configuration</h3>
+        <p>Manage your cloud server access rules.</p>
+
+        <div id="securityRules"></div>
+
+        <div style="margin-top:15px;">
+            <label>Rule Name</label>
+            <input type="text" id="ruleName" placeholder="Example: Custom App">
+
+            <label>Port Number</label>
+            <input type="number" id="rulePort" placeholder="Example: 8080">
+
+            <button type="button" class="deploy-button"
+                onclick="addSecurityRule()">Add Rule</button>
+
+            <button type="button" class="deploy-button"
+                onclick="saveSecurityRules()">Save Security Rules</button>
+        </div>
+
+        <p id="securityMessage"></p>
+    </div>
+
+    <div class="panel" id="history">
+        <h3>Deployment History</h3>
+        <p>Previously saved deployment configurations.</p>
+
+        <div id="deploymentHistory">
+            Loading deployment history...
+        </div>
+    </div>
+
+</section>
+
 
     <footer>
         CloudDeploy © 2026 | Hybrid Cloud Deployment Management
@@ -172,30 +182,202 @@
 </main>
 
 <script>
-    const form = document.getElementById("deploymentForm");
-    const message = document.getElementById("message");
+const form = document.getElementById("deploymentForm");
+const message = document.getElementById("message");
 
-    form.addEventListener("submit", function(event) {
-        event.preventDefault();
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
 
-        const project = document.getElementById("projectName").value;
-        const environment = document.querySelector(
-            'input[name="environment"]:checked'
-        );
-        const pipeline = document.getElementById("pipeline").value;
+    const project = document.getElementById("projectName").value.trim();
+    const selectedEnvironment = document.querySelector(
+        'input[name="environment"]:checked'
+    );
+    const pipeline = document.getElementById("pipeline").value;
 
-        if (!environment) {
-            message.textContent = "Please select a cloud environment.";
-            return;
+    if (!selectedEnvironment) {
+        message.textContent = "Please select a cloud environment.";
+        return;
+    }
+
+    if (!pipeline || !project) {
+        message.textContent = "Please complete all fields.";
+        return;
+    }
+
+    const deployment = {
+        project: project,
+        environment: selectedEnvironment.value,
+        pipeline: pipeline,
+        date: new Date().toLocaleString()
+    };
+
+    message.textContent = "Saving deployment configuration...";
+
+    try {
+        const response = await fetch("/api/deployments", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(deployment)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Could not save configuration.");
         }
 
         message.textContent =
-            "Configuration captured for " + project +
-            " | " + environment.value +
-            " Cloud | " + pipeline +
-            ". Actual deployment is not yet connected.";
+            "Successfully saved! " + project +
+            " | " + deployment.environment +
+            " Cloud | " + pipeline;
+
+        form.reset();
+
+    } catch (error) {
+        message.textContent = "Error: " + error.message;
+    }
+});
+
+
+let securityRules = [];
+
+async function loadSecurityRules() {
+    try {
+        const response = await fetch("/api/security");
+        securityRules = await response.json();
+        renderSecurityRules();
+    } catch (error) {
+        document.getElementById("securityMessage").textContent =
+            "Could not load security rules.";
+    }
+}
+
+function renderSecurityRules() {
+    const container = document.getElementById("securityRules");
+    container.replaceChildren();
+
+    securityRules.forEach((rule, index) => {
+        const row = document.createElement("div");
+        row.className = "security-row";
+
+        const name = document.createElement("span");
+        name.textContent = rule.name + " - Port " + rule.port;
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = rule.enabled;
+
+        checkbox.addEventListener("change", () => {
+            securityRules[index].enabled = checkbox.checked;
+        });
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "Remove";
+        remove.addEventListener("click", () => {
+            securityRules.splice(index, 1);
+            renderSecurityRules();
+        });
+
+        row.append(name, checkbox, remove);
+        container.appendChild(row);
     });
+}
+
+function addSecurityRule() {
+    const name = document.getElementById("ruleName").value.trim();
+    const port = Number(document.getElementById("rulePort").value);
+    const output = document.getElementById("securityMessage");
+
+    if (!name || !Number.isInteger(port) || port < 1 || port > 65535) {
+        output.textContent = "Enter a valid rule name and port (1–65535).";
+        return;
+    }
+
+    if (securityRules.some(rule => rule.port === port)) {
+        output.textContent = "This port already exists.";
+        return;
+    }
+
+    securityRules.push({
+        name: name,
+        port: port,
+        enabled: true
+    });
+
+    document.getElementById("ruleName").value = "";
+    document.getElementById("rulePort").value = "";
+
+    renderSecurityRules();
+    output.textContent = "Rule added. Click Save Security Rules.";
+}
+
+async function saveSecurityRules() {
+    const output = document.getElementById("securityMessage");
+
+    try {
+        const response = await fetch("/api/security", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(securityRules)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) throw new Error(result.error);
+
+        output.textContent = "Security rules saved successfully!";
+    } catch (error) {
+        output.textContent = "Could not save security rules: " + error.message;
+    }
+}
+
+async function loadDeploymentHistory() {
+    const container = document.getElementById("deploymentHistory");
+
+    try {
+        const response = await fetch("/api/deployments");
+        const records = await response.json();
+
+        container.replaceChildren();
+
+        if (records.length === 0) {
+            container.textContent = "No deployments saved yet.";
+            return;
+        }
+
+        records.slice().reverse().forEach(record => {
+            const item = document.createElement("div");
+            item.className = "security-row";
+
+            const details = document.createElement("span");
+            details.textContent =
+                record.project + " | " +
+                record.environment + " Cloud | " +
+                record.pipeline;
+
+            const status = document.createElement("strong");
+            status.textContent = record.status;
+
+            item.append(details, status);
+            container.appendChild(item);
+        });
+
+    } catch (error) {
+        container.textContent = "Could not load deployment history.";
+    }
+}
+
+loadSecurityRules();
+loadDeploymentHistory();
+
 </script>
+
+
 
 </body>
 </html>
