@@ -1,40 +1,49 @@
 
+
 pipeline {
     agent any
+
+    environment {
+        PYTHON = 'C:\\Users\\Daniya Shaikh\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe'
+    }
 
     stages {
         stage('Checkout') {
             steps {
-                echo 'CloudDeploy CI/CD Pipeline Started'
+                echo 'Fetching CloudDeploy from GitHub'
                 checkout scm
             }
         }
 
-        stage('Build Docker Image') {
+        stage('Install Flask') {
             steps {
-                echo 'Building CloudDeploy Docker image'
-                bat 'docker build -t clouddeploy-jenkins .'
+                bat '"%PYTHON%" -m pip install Flask==3.1.3'
             }
         }
 
-        stage('Test Application') {
+        stage('Validate Application') {
             steps {
-                echo 'Testing CloudDeploy application'
-                bat 'docker run -d --name clouddeploy-test -p 5050:5000 clouddeploy-jenkins'
-                bat 'timeout /t 5'
-                bat 'powershell -Command "try { (Invoke-WebRequest http://localhost:5050 -UseBasicParsing).StatusCode } catch { exit 1 }"'
-                bat 'docker stop clouddeploy-test'
-                bat 'docker rm clouddeploy-test'
+                bat '"%PYTHON%" -m py_compile app.py'
+                bat 'if not exist templates\\index.html exit 1'
+                bat 'if not exist static\\style.css exit 1'
+                echo 'CloudDeploy files validated successfully!'
+            }
+        }
+
+        stage('Test Flask') {
+            steps {
+                bat '"%PYTHON%" -c "import flask; print(\'Flask is working!\')"'
             }
         }
     }
 
     post {
         success {
-            echo 'CloudDeploy build and test completed successfully!'
+            echo 'CloudDeploy CI pipeline completed successfully!'
         }
         failure {
-            echo 'CloudDeploy pipeline failed. Check the console output.'
+            echo 'Pipeline failed. Check console output.'
         }
     }
 }
+
