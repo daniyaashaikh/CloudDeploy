@@ -38,6 +38,15 @@ pipeline {
                         $appPort = $env:APP_PORT
                         $buildId = $env:BUILD_NUMBER
 
+                        # Fix SSH private key permissions
+                        $currentUser = (whoami).Trim()
+                        & icacls "$env:SSH_KEY" /inheritance:r
+                        & icacls "$env:SSH_KEY" /grant:r "${currentUser}:(R)"
+
+                        if ($LASTEXITCODE -ne 0) {
+                            throw "Could not set SSH key permissions."
+                        }
+
                         $remoteScript = @'
 set -e
 
@@ -88,7 +97,7 @@ echo "DEPLOYMENT_SUCCESS"
             echo 'Application deployed successfully to AWS!'
         }
         failure {
-            echo 'Deployment failed. Check the Jenkins console output.'
+            echo 'Deployment failed. Check the console output.'
         }
     }
 }
